@@ -1,0 +1,15 @@
+# Python compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment and output directories
+output/
+outputs/
+temp/
+tmp/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
