@@ -34,6 +34,7 @@ scripts/
 - `data/أفياء الوحي.imlaei.json`: The intermediate Imlaei-script version used during matching and verification.
 - `data/quran_imlaei.json`: A complete Imlaei Quran dataset used to match quotations and identify references.
 - `data/quran_uthmani.json`: A complete Uthmani Quran dataset used for verified text replacement.
+- `data/verse_corrections.json`: Reviewed reference, reflection-split, ordering, and stable-ID corrections required for reproducible builds.
 
 Each record in the final JSON has this structure:
 
@@ -41,15 +42,15 @@ Each record in the final JSON has this structure:
 {
   "id": 1,
   "verse": "Quran verse in Uthmani script",
-  "reflection": {
-    "1": "First reflection associated with the verse",
-    "2": "Another reflection associated with the same verse"
-  },
+  "reflections": [
+    "First reflection associated with the verse",
+    "Another reflection associated with the same verse"
+  ],
   "reference": "1:1"
 }
 ```
 
-The `reference` value uses the `surah:ayah` format. A verse appears only once at the top level; when the book contains multiple reflections for that verse, they are stored under sequential keys inside `reflection`.
+The `reference` value uses the `surah:ayah` format. A verse appears only once at the top level; all reflections associated with it are stored in order inside the `reflections` array.
 
 ## Reports
 
@@ -79,7 +80,9 @@ The independent audit is designed for a full rebuild workspace containing the ge
 python scripts/audit_book_json.py
 ```
 
-The audit exits with an error if it detects missing reflections, unexpected additions, invalid references, non-sequential identifiers, empty reflections, changes to non-Quran prose, or Quran text that does not match the Uthmani dataset.
+The audit exits with an error if it detects missing reflections, unexpected additions, invalid or duplicate identifiers, invalid reflection arrays, changes to non-Quran prose, or Quran text that does not match the Uthmani dataset.
+
+Run `python run_tests.py` to rebuild both book files in a temporary directory and verify that they match the canonical files byte for byte.
 
 ## Developer
 
@@ -126,6 +129,7 @@ scripts/
 - `data/أفياء الوحي.imlaei.json`: النسخة الوسيطة بالرسم الإملائي، والمستخدمة أثناء المطابقة والتحقق.
 - `data/quran_imlaei.json`: قاعدة كاملة للنص القرآني الإملائي، تُستخدم لمطابقة الاقتباسات وتحديد مراجعها.
 - `data/quran_uthmani.json`: قاعدة كاملة للنص القرآني العثماني، تُستخدم للاستبدال الموثق.
+- `data/verse_corrections.json`: التصحيحات المراجعة للمراجع وفصل التدبرات وترتيبها وحفظ المعرّفات، وهي لازمة لإعادة بناء مطابقة.
 
 يتبع كل سجل في ملف JSON النهائي البنية الآتية:
 
@@ -133,15 +137,15 @@ scripts/
 {
   "id": 1,
   "verse": "نص الآية بالرسم العثماني",
-  "reflection": {
-    "1": "التدبر الأول المرتبط بالآية",
-    "2": "تدبر آخر مرتبط بالآية نفسها"
-  },
+  "reflections": [
+    "التدبر الأول المرتبط بالآية",
+    "تدبر آخر مرتبط بالآية نفسها"
+  ],
   "reference": "1:1"
 }
 ```
 
-يُكتب حقل `reference` بصيغة `السورة:الآية`. لا تظهر الآية الواحدة إلا مرة واحدة في المستوى الأعلى، وإذا تكرر لها أكثر من تدبر فتُجمع التدبرات تحت مفاتيح متسلسلة داخل `reflection`.
+يُكتب حقل `reference` بصيغة `السورة:الآية`. لا تظهر الآية الواحدة إلا مرة واحدة في المستوى الأعلى، وتُحفظ تدبراتها مرتبة داخل مصفوفة `reflections`.
 
 ## التقارير
 
@@ -170,6 +174,8 @@ python scripts/convert_quran_to_uthmani.py --help
 ```powershell
 python scripts/audit_book_json.py
 ```
+
+يشغّل الأمر `python run_tests.py` إعادة بناء كاملة داخل مجلد مؤقت، ثم يتحقق من مطابقة الملفين المرجعيين بايتًا بايتًا.
 
 يتوقف التدقيق بخطأ إذا اكتشف تدبرات ناقصة، أو إضافات غير متوقعة، أو مراجع غير صالحة، أو معرّفات غير متسلسلة، أو تدبرات فارغة، أو تغييرات في كلام المؤلف، أو نصوصًا قرآنية لا تطابق قاعدة الرسم العثماني.
 

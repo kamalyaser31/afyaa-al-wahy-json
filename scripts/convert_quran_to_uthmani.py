@@ -5,7 +5,6 @@ import json
 import re
 from pathlib import Path
 
-
 QURAN_BLOCK = re.compile(r"﴿(.*?)﴾", re.DOTALL)
 SEGMENT_SEPARATOR = re.compile(r"\s*[۝*]\s*")
 
@@ -39,25 +38,38 @@ def matching_span(quote: str, verse: str) -> tuple[int, int, float]:
     matcher = difflib.SequenceMatcher(None, quote, verse, autojunk=False)
     blocks = [block for block in matcher.get_matching_blocks() if block.size]
     coverage = sum(block.size for block in blocks) / len(quote)
-    return min(block.b for block in blocks), max(block.b + block.size for block in blocks), coverage
+    return (
+        min(block.b for block in blocks),
+        max(block.b + block.size for block in blocks),
+        coverage,
+    )
 
 
-def uthmani_excerpt(quote: str, verse_key: str, uthmani: dict[str, str], converter) -> str:
+def uthmani_excerpt(
+    quote: str, verse_key: str, uthmani: dict[str, str], converter
+) -> str:
     normalized_quote = converter.normalized_arabic(quote)
     verse_text = uthmani[verse_key]
     normalized_verse, positions = normalized_positions(verse_text, converter)
     start, end, coverage = matching_span(normalized_quote, normalized_verse)
     if coverage < 0.80:
-        raise ValueError(f"Uthmani alignment below threshold for {verse_key}: {coverage:.3f}")
+        raise ValueError(
+            f"Uthmani alignment below threshold for {verse_key}: {coverage:.3f}"
+        )
     return verse_text[positions[start] : positions[end - 1] + 1].strip()
 
 
 def is_uthmani_excerpt(quote: str, uthmani: dict[str, str], converter) -> bool:
     normalized_quote = converter.normalized_arabic(quote)
-    return any(normalized_quote in converter.normalized_arabic(verse) for verse in uthmani.values())
+    return any(
+        normalized_quote in converter.normalized_arabic(verse)
+        for verse in uthmani.values()
+    )
 
 
-def uthmani_quote(quote: str, imlaei: list[dict[str, str]], uthmani: dict[str, str], converter) -> str:
+def uthmani_quote(
+    quote: str, imlaei: list[dict[str, str]], uthmani: dict[str, str], converter
+) -> str:
     converted_segments = []
     for segment in SEGMENT_SEPARATOR.split(quote):
         if is_uthmani_excerpt(segment, uthmani, converter):
@@ -66,11 +78,18 @@ def uthmani_quote(quote: str, imlaei: list[dict[str, str]], uthmani: dict[str, s
         verse_keys, score = converter.best_reference(segment, imlaei, None)
         if score < 0.80 or verse_keys == ["0:0"]:
             raise ValueError(f"Unverified Quran quotation: {segment}")
-        converted_segments.append(uthmani_excerpt(segment, verse_keys[0], uthmani, converter))
+        converted_segments.append(
+            uthmani_excerpt(segment, verse_keys[0], uthmani, converter)
+        )
     return " ۝ ".join(converted_segments)
 
 
-def convert_entries(entries: list[dict], imlaei: list[dict[str, str]], uthmani: dict[str, str], converter) -> int:
+def convert_entries(
+    entries: list[dict],
+    imlaei: list[dict[str, str]],
+    uthmani: dict[str, str],
+    converter,
+) -> int:
     inline_count = 0
     for entry in entries:
         entry["verse"] = uthmani[entry["reference"]]
@@ -80,29 +99,33 @@ def convert_entries(entries: list[dict], imlaei: list[dict[str, str]], uthmani: 
             inline_count += 1
             return f"﴿{uthmani_quote(match.group(1), imlaei, uthmani, converter)}﴾"
 
-        entry["reflection"] = {
-            key: QURAN_BLOCK.sub(replace_inline, reflection)
-            for key, reflection in entry["reflection"].items()
-        }
+        entry["reflections"] = [
+            QURAN_BLOCK.sub(replace_inline, reflection)
+            for reflection in entry["reflections"]
+        ]
     return inline_count
 
 
-def sequential_reflection_keys(reflection: dict[str, str]) -> bool:
-    return list(reflection) == [str(index) for index in range(1, len(reflection) + 1)]
-
-
-def quran_blocks_are_uthmani(entries: list[dict], uthmani: dict[str, str], converter) -> bool:
+def quran_blocks_are_uthmani(
+    entries: list[dict], uthmani: dict[str, str], converter
+) -> bool:
     for entry in entries:
-        for reflection in entry["reflection"].values():
+        for reflection in entry["reflections"]:
             for block in QURAN_BLOCK.findall(reflection):
                 segments = SEGMENT_SEPARATOR.split(block)
-                if not all(is_uthmani_excerpt(segment, uthmani, converter) for segment in segments):
+                if not all(
+                    is_uthmani_excerpt(segment, uthmani, converter)
+                    for segment in segments
+                ):
                     return False
     return True
 
 
 def final_verification(
-    entries: list[dict], uthmani: dict[str, str], converter, expected_reflection_count: int
+    entries: list[dict],
+    uthmani: dict[str, str],
+    converter,
+    expected_reflection_count: int,
 ) -> dict[str, object]:
     references = [entry["reference"] for entry in entries]
     main_mismatches = [
@@ -110,24 +133,37 @@ def final_verification(
         for entry in entries
         if entry["verse"] != uthmani[entry["reference"]]
     ]
-    reflection_count = sum(len(entry["reflection"]) for entry in entries)
+    reflection_count = sum(len(entry["reflections"]) for entry in entries)
+    identifiers = [entry["id"] for entry in entries]
     verification = {
         "json_entries": len(entries),
         "reflection_texts": reflection_count,
         "expected_reflection_texts": expected_reflection_count,
-        "sequential_ids": [entry["id"] for entry in entries] == list(range(1, len(entries) + 1)),
+        "unique_positive_ids": len(identifiers) == len(set(identifiers))
+        and all(
+            isinstance(identifier, int) and identifier > 0 for identifier in identifiers
+        ),
         "unique_references": len(references) == len(set(references)),
-        "sequential_reflection_keys": all(sequential_reflection_keys(entry["reflection"]) for entry in entries),
-        "empty_reflections": [entry["id"] for entry in entries if any(not text for text in entry["reflection"].values())],
+        "reflections_are_lists": all(
+            isinstance(entry["reflections"], list) and entry["reflections"]
+            for entry in entries
+        ),
+        "empty_reflections": [
+            entry["id"]
+            for entry in entries
+            if any(not text for text in entry["reflections"])
+        ],
         "main_verse_mismatches": main_mismatches,
-        "inline_quran_is_uthmani": quran_blocks_are_uthmani(entries, uthmani, converter),
+        "inline_quran_is_uthmani": quran_blocks_are_uthmani(
+            entries, uthmani, converter
+        ),
     }
     verification["verification_passed"] = all(
         [
             reflection_count == expected_reflection_count,
-            verification["sequential_ids"],
+            verification["unique_positive_ids"],
             verification["unique_references"],
-            verification["sequential_reflection_keys"],
+            verification["reflections_are_lists"],
             not verification["empty_reflections"],
             not main_mismatches,
             verification["inline_quran_is_uthmani"],
@@ -137,7 +173,9 @@ def final_verification(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Replace Quran quotations with verified Uthmani text.")
+    parser = argparse.ArgumentParser(
+        description="Replace Quran quotations with verified Uthmani text."
+    )
     parser.add_argument("input", type=Path)
     parser.add_argument("imlaei", type=Path)
     parser.add_argument("uthmani", type=Path)
@@ -147,15 +185,26 @@ def main() -> None:
 
     converter = load_converter(Path(__file__).with_name("convert_book_to_json.py"))
     entries = json.loads(args.input.read_text(encoding="utf-8-sig"))
-    expected_reflection_count = sum(len(entry["reflection"]) for entry in entries)
+    expected_reflection_count = sum(len(entry["reflections"]) for entry in entries)
     uthmani = load_uthmani(args.uthmani)
-    inline_count = convert_entries(entries, converter.load_quran(args.imlaei), uthmani, converter)
+    inline_count = convert_entries(
+        entries, converter.load_quran(args.imlaei), uthmani, converter
+    )
     report = final_verification(entries, uthmani, converter, expected_reflection_count)
-    args.output.write_text(json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(
+        json.dumps(entries, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    args.report.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     if not report["verification_passed"]:
-        raise SystemExit("Final verification failed; inspect the report before using the JSON.")
-    print(f"Converted {len(entries)} main verses and {inline_count} inline quotations: {args.output}")
+        raise SystemExit(
+            "Final verification failed; inspect the report before using the JSON."
+        )
+    print(
+        f"Converted {len(entries)} main verses and {inline_count} inline "
+        f"quotations: {args.output}"
+    )
 
 
 if __name__ == "__main__":
