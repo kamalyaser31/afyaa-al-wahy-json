@@ -1,40 +1,69 @@
 # Afyaa Al-Wahy — Book Reflections in JSON
 
-A project containing the extracted and organized reflections from the Arabic book **Afyaa Al-Wahy** (أفياء الوحي) into structured JSON. It matches Quran reflections to verified verse references and groups all reflections associated with the same verse.
+The reflections of the Arabic book **Afyaa Al-Wahy** (أفياء الوحي) by Abdullah Belqasim Al-Bakri: 1,481 reflections in 899 records, grouped by verse. The file is built from the book text by a script, and every verse is checked against the Madinah Mushaf.
 
-> [!IMPORTANT]
-> The scripts included in this repository are for **reference and guidance only**. They do not reproduce the final files exactly, as the final data has been manually reviewed and corrected after the initial conversion.
+## Files
 
-## Project Structure
+| Path | Content |
+| --- | --- |
+| `json/afyaa-al-wahy.json` | The book data |
+| `schema.json` | JSON Schema, identical in the three book repositories |
+| `book/` | The book: PDF, Markdown and Word |
+| `sources/` | The mushaf text and the King Fahd Complex package, including its font |
+| `data/corrections.json` | Corrections and references the script applies |
+| `data/quote-review.json` | Quran quotes that do not match the mushaf letter for letter |
+| `scripts/` | `build.py` builds the data, `check.py` checks it |
+| `longest verses.md` | Table of the longest records, also built by the script |
 
-```text
-book/
-  أفياء الوحي.pdf
-  أفياء الوحي.md
-  أفياء الوحي.docx
+## Record
 
-scripts/
-  convert_book_to_json.py
-  convert_quran_to_uthmani.py
-  audit_book_json.py
-  run_tests.py
-
-longest verses.md
-أفياء الوحي.json
+```json
+{
+  "id": 3,
+  "reference": "1:5",
+  "ayahs": [
+    {
+      "ayah_key": "1:5",
+      "surah_number": 1,
+      "ayah_number": 5,
+      "text": "إِيَّاكَ نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ",
+      "is_complete": true
+    }
+  ],
+  "word_meanings": [],
+  "reflections": [
+    "…"
+  ],
+  "pages": [
+    8
+  ]
+}
 ```
 
-## Main Files
+- `reference`: `"2:255"`, a range `"75:22-23"`, separate verses `"12:18;12:83"`, or `null`.
+- `is_complete`: `false` when the book quotes only part of the verse. `text` is then that part.
+- `word_meanings`: always empty here. It is kept so the three repositories share one schema.
+- `pages`: printed page numbers. They equal the PDF page numbers.
+- `id`: a serial number inside this file only. Use `ayah_key` to link with other data.
+- A reflection the book gives on several verses appears under each of them, so the 1,481 count includes these repeats.
 
-- `أفياء الوحي.json`: The final, verified book data containing the reflections grouped by verse reference with Quran text.
-- `longest verses.md`: A summary table of the longest verses and reflections processed in the book.
+## Quran text
 
-## Reference Scripts
+Hafs from Asim, Kufi verse numbering: King Fahd Complex text, version 3.0, obtained from [quran-text](https://github.com/quran-ws/quran-text). The version and SHA-256 fingerprints are in the `quran_text` object of the JSON. Display it with the font in `sources/UthmanicHafs-v-3.0.zip`; some marks may look wrong in other fonts.
 
-The scripts in the `scripts/` directory were used during the initial processing pipeline. They are kept for archival and reference purposes and should not be relied upon to rebuild the final production JSON:
-- `convert_book_to_json.py`: Initial parser for OCR markdown.
-- `convert_quran_to_uthmani.py`: Script for converting Quran blocks to Uthmani script.
-- `audit_book_json.py`: Quality checks used during early development.
-- `run_tests.py`: Unit tests for initial verification pipeline.
+## Build and check
+
+```bash
+pip install jsonschema
+python scripts/build.py
+python scripts/check.py
+```
+
+Do not edit the JSON by hand: correct the book text or `data/corrections.json`, then rebuild. The check fails if the JSON differs from the build output, if a verse differs from the mushaf, or if a letter of the book is missing or added.
+
+## Changed from the old format
+
+`أفياء الوحي.json` was replaced by `json/afyaa-al-wahy.json`, with new field names and serial numbers. The old file remains in the Git history.
 
 ## Developer
 
@@ -47,41 +76,70 @@ The scripts in the `scripts/` directory were used during the initial processing 
 
 # أفياء الوحي — تدبرات الكتاب في ملف JSON
 
-مشروع يحتوي على تدبرات كتاب **أفياء الوحي** مستخرجة ومنظمة في ملف JSON منسق. يربط المشروع التدبرات بمراجع الآيات الموثقة ويجمع كل التدبرات المرتبطة بالآية نفسها.
+تدبرات كتاب **أفياء الوحي** لعبدالله بلقاسم البكري: 1481 تدبرًا في 899 سجلًا، مجمّعة بحسب الآية. يبني السكربت الملف من نص الكتاب، وتُفحص كل آية على نص مصحف المدينة.
 
-> [!IMPORTANT]
-> السكربتات المرفقة في هذا المشروع هي **للاستدلال والدراسة فقط**، ولا تؤدي إلى إعادة إنتاج الملفات النهائية الصحيحة؛ إذ خضعت البيانات النهائية للمراجعة والتصحيح اليدوي اللاحق.
+## الملفات
 
-## هيكل المشروع
+| المسار | المحتوى |
+| --- | --- |
+| `json/afyaa-al-wahy.json` | بيانات الكتاب |
+| `schema.json` | مخطط JSON Schema، وهو واحد في مستودعات الكتب الثلاثة |
+| `book/` | الكتاب: PDF وMarkdown وWord |
+| `sources/` | نص المصحف وحزمة مجمع الملك فهد، وفيها الخط |
+| `data/corrections.json` | التصحيحات والمراجع التي يطبقها السكربت |
+| `data/quote-review.json` | اقتباسات قرآنية لا تطابق المصحف حرفيًّا |
+| `scripts/` | `build.py` للبناء، و`check.py` للفحص |
+| `longest verses.md` | جدول بأطول السجلات، يبنيه السكربت أيضًا |
 
-```text
-book/
-  أفياء الوحي.pdf
-  أفياء الوحي.md
-  أفياء الوحي.docx
+## شكل السجل
 
-scripts/
-  convert_book_to_json.py
-  convert_quran_to_uthmani.py
-  audit_book_json.py
-  run_tests.py
-
-longest verses.md
-أفياء الوحي.json
+```json
+{
+  "id": 3,
+  "reference": "1:5",
+  "ayahs": [
+    {
+      "ayah_key": "1:5",
+      "surah_number": 1,
+      "ayah_number": 5,
+      "text": "إِيَّاكَ نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ",
+      "is_complete": true
+    }
+  ],
+  "word_meanings": [],
+  "reflections": [
+    "…"
+  ],
+  "pages": [
+    8
+  ]
+}
 ```
 
-## الملفات الرئيسية
+- **`reference`**: آية `"2:255"`، أو مدى `"75:22-23"`، أو آيات متفرقة `"12:18;12:83"`، أو `null`.
+- **`is_complete`**: تكون `false` إذا اقتبس الكتاب جزءًا من الآية، ويكون `text` هو هذا الجزء.
+- **`word_meanings`**: فارغة دائمًا هنا، وبقيت لتوحيد المخطط بين المستودعات الثلاثة.
+- **`pages`**: أرقام الصفحات المطبوعة. وهي نفسها أرقام صفحات ملف PDF.
+- **`id`**: رقم تسلسلي داخل هذا الملف فقط. استخدم `ayah_key` للربط ببيانات أخرى.
+- **التدبر المشترك بين آيات** يظهر تحت كل آية منها، والعدد 1481 يشمل هذا التكرار.
 
-- `أفياء الوحي.json`: بيانات الكتاب النهائية المعتمدة والمدققة، وتحتوي على التدبرات مرتبة ومجمعة بحسب مرجع الآية.
-- `longest verses.md`: جدول يلخص أطول الآيات والتدبرات المعالجة من الكتاب.
+## نص القرآن
 
-## السكربتات الاسترشادية
+رواية حفص عن عاصم، بالعدّ الكوفي: نص مجمع الملك فهد، الإصدار 3.0، عن طريق [quran-text](https://github.com/quran-ws/quran-text). والإصدار وبصمات SHA-256 في `quran_text` داخل ملف JSON. ويُعرض النص بالخط المرفق في `sources/UthmanicHafs-v-3.0.zip`، فقد لا تظهر بعض علاماته صحيحة في الخطوط الأخرى.
 
-السكربتات الموجودة في مجلد `scripts/` استُخدمت في مراحل المعالجة الأولية، وهي محفوظة هنا للاستدلال البرمجي بها فقط ولا يُعتمد عليها لإعادة بناء البيانات المعتمدة:
-- `convert_book_to_json.py`: المحلل الأولي لملفات OCR Markdown.
-- `convert_quran_to_uthmani.py`: سكربت تحويل النصوص القرآنية إلى الرسم العثماني.
-- `audit_book_json.py`: سكربت فحص ومطابقة جودة البيانات في المراحل الأولى.
-- `run_tests.py`: اختبارات برمجية للتحقق من سلامة البناء الأولي.
+## البناء والفحص
+
+```bash
+pip install jsonschema
+python scripts/build.py
+python scripts/check.py
+```
+
+لا يُعدَّل JSON باليد: يُصحَّح نص الكتاب أو `data/corrections.json`، ثم يُعاد البناء. ويفشل الفحص إذا اختلف JSON عن ناتج البناء، أو اختلفت آية عن المصحف، أو زاد حرف من الكتاب أو نقص.
+
+## ما تغيّر عن الشكل القديم
+
+حلّ `json/afyaa-al-wahy.json` محل `أفياء الوحي.json`، بأسماء حقول وأرقام تسلسلية جديدة. والملف القديم باقٍ في تاريخ Git.
 
 ## المطور
 
